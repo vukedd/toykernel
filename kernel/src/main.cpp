@@ -138,13 +138,18 @@ void sleep(unsigned long seconds) {
 }
 
 
-void fb_rect(limine_framebuffer *fb) {
+void fb_rect(limine_framebuffer *fb, uint16_t width, uint16_t height) {    
+    if (width % 2 != 0 || height % 2 != 0 || width > fb->width || height > fb->height || fb->bpp != 32) { return; }
+
     volatile unsigned int* pixels = static_cast<unsigned int*>(fb->address);
 
-    size_t row_pading = 200, col_pading = 440;
-    size_t rows = 800, cols = 1280;
-    for (int i = 0; i < 400; i++) {
-        for (int j = 0; j < 400; j++) {
+    size_t cols = fb->pitch/4;
+
+    size_t row_pading = height == fb->height ? 0 : (fb->height-height)/2;
+    size_t col_pading = width == fb->width ? 0 : (fb->width-width)/2;
+    
+    for (int i = 0; i < height; i++) {
+        for (int j = 0; j < width; j++) {
             pixels[(cols*(row_pading+i)) + col_pading + j] = 0xFFFFFFFF;
         }
     }
@@ -198,7 +203,7 @@ extern "C" void kmain() {
         }
 
         // fb_pattern(framebuffer);
-        fb_rect(framebuffer);
+        fb_rect(framebuffer, 400, 400);
         // blink(framebuffer);
     }
 
