@@ -131,6 +131,43 @@ void fb_pattern(limine_framebuffer *fb) {
     }
 }
 
+void sleep(unsigned long seconds) {
+    for (unsigned int i = 0; i < seconds*100000000UL; i++) {
+        asm volatile ("nop");
+    }
+}
+
+
+void fb_rect(limine_framebuffer *fb, uint16_t width, uint16_t height) {    
+    if (width % 2 != 0 || height % 2 != 0 || width > fb->width || height > fb->height || fb->bpp != 32) { return; }
+
+    volatile unsigned int* pixels = static_cast<unsigned int*>(fb->address);
+
+    size_t cols = fb->pitch/4;
+
+    size_t row_pading = height == fb->height ? 0 : (fb->height-height)/2;
+    size_t col_pading = width == fb->width ? 0 : (fb->width-width)/2;
+    
+    for (int i = 0; i < height; i++) {
+        for (int j = 0; j < width; j++) {
+            pixels[(cols*(row_pading+i)) + col_pading + j] = 0xFFFFFFFF;
+        }
+    }
+}
+
+void blink(limine_framebuffer *fb) {
+    volatile std::uint32_t *pixels = static_cast<volatile std::uint32_t *>(fb->address);
+
+    bool flag{0};
+    while (true) {
+        for (int i = 0; i < 800*1280; i++) {
+            pixels[i] = flag ? 0xFFFFFFFF : 0x00000000;
+        }
+        flag = !flag;
+        sleep(1);
+    }
+}
+
 }
 
 // The following will be our kernel's entry point. If renaming kmain() to
@@ -165,7 +202,9 @@ extern "C" void kmain() {
             hcf();
         }
 
-        fb_pattern(framebuffer);
+        // fb_pattern(framebuffer);
+        fb_rect(framebuffer, 400, 400);
+        // blink(framebuffer);
     }
 
     // We're done, just hang...
