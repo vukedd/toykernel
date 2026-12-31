@@ -6,3 +6,5 @@
 *.iso
 *.hdd
 compile_commands.json
+.claude
+CPPNOTES.md

@@ -25,31 +25,32 @@ namespace {
     }
 }
 
-// Print a nice pattern to a framebuffer as an example.
-void fb_pattern(limine_framebuffer *fb) {
-    volatile std::uint32_t *fb_ptr = static_cast<volatile std::uint32_t *>(fb->address);
-    for (std::size_t y = 0; y < fb->height; y++) {
-        for (std::size_t x = 0; x < fb->width; x++) {
-            std::uint8_t blue = x * 255 / fb->width;
-            std::uint8_t green = y * 255 / fb->height;
-            fb_ptr[y * (fb->pitch / 4) + x] = fb_pixel(fb, 0, green, blue);
+namespace fb {
+    void pattern(limine_framebuffer *fb) {
+        volatile std::uint32_t *fb_ptr = static_cast<volatile std::uint32_t *>(fb->address);
+        for (std::size_t y = 0; y < fb->height; y++) {
+            for (std::size_t x = 0; x < fb->width; x++) {
+                std::uint8_t blue = x * 255 / fb->width;
+                std::uint8_t green = y * 255 / fb->height;
+                fb_ptr[y * (fb->pitch / 4) + x] = fb_pixel(fb, 0, green, blue);
+            }
         }
     }
-}
 
-void fb_rect(limine_framebuffer *fb, uint16_t width, uint16_t height) {    
-    if (width % 2 != 0 || height % 2 != 0 || width > fb->width || height > fb->height || fb->bpp != 32) { return; }
+    void rect(limine_framebuffer *fb, uint16_t width, uint16_t height) {    
+        if (width % 2 != 0 || height % 2 != 0 || width > fb->width || height > fb->height || fb->bpp != 32) { return; }
 
-    volatile unsigned int* pixels = static_cast<unsigned int*>(fb->address);
+        volatile unsigned int* pixels = static_cast<unsigned int*>(fb->address);
 
-    std::size_t cols = fb->pitch/4;
+        std::size_t cols = fb->pitch/4;
 
-    std::size_t row_pading = height == fb->height ? 0 : (fb->height-height)/2;
-    std::size_t col_pading = width == fb->width ? 0 : (fb->width-width)/2;
-    
-    for (int i = 0; i < height; i++) {
-        for (int j = 0; j < width; j++) {
-            pixels[(cols*(row_pading+i)) + col_pading + j] = 0xFFFFFFFF;
+        std::size_t row_pading = height == fb->height ? 0 : (fb->height-height)/2;
+        std::size_t col_pading = width == fb->width ? 0 : (fb->width-width)/2;
+        
+        for (int i = 0; i < height; i++) {
+            for (int j = 0; j < width; j++) {
+                pixels[(cols*(row_pading+i)) + col_pading + j] = 0xFFFFFFFF;
+            }
         }
     }
 }

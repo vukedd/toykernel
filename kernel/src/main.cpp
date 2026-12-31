@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <limine.h>
 #include "framebuffer.hpp"
-#include "io.hpp"
+#include "serial.hpp"
 
 namespace {
 
@@ -102,6 +102,8 @@ extern void (*__ctors_end[])();
 // The following will be our kernel's entry point. If renaming kmain() to
 // something else, make sure to change the linker script accordingly.
 extern "C" void kmain() {
+    serial::write("Booting kernel..");
+
     // Ensure the bootloader actually understands our base revision (see spec).
     if (LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision) == false) {
         hcf();
@@ -131,8 +133,7 @@ extern "C" void kmain() {
             hcf();
         }
 
-        // fb_pattern(framebuffer);
-        fb_rect(framebuffer, 400, 400);
+        fb::rect(framebuffer, 400, 400);
     }
 
     // We're done, just hang...
