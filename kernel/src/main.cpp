@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <limine.h>
 #include "framebuffer.hpp"
+#include "io.hpp"
 
 namespace {
 
