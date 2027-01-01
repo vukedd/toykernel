@@ -25,3 +25,25 @@ But if the wire stays at 0 for a while, how do we know if that's a single 0 or f
 real hardware:  kernel --byte--> UART ==bits==> UART --byte--> other kernel
 QEMU:           kernel --byte--> emulated UART --byte--> Host OS terminal
 ```
+
+## Setting up the UART
+Before we send anything, we have to set up the UART, since we can't be sure in what state the firmware left it. This is done once at the start of `kmain` by calling `serial::init`, which just writes a few bytes to the ports of COM1, where every bit is a setting that can be turned on or off. In QEMU the text shows up even without this, but on real hardware it's necessary.
+
+First we define the baud rate. We don't send the baud rate itself, but a divisor which is used to divide the base speed of 115200, so the divisor 1 gives us 115200 baud. The divisor has 16 bits and we can only send one byte at a time, so we split it into a low and a high byte. The UART doesn't have enough ports for all of its settings, so the divisor uses the same ports as the data (`0x3F8`) and the interrupts (`0x3F9`). That's why we first have to switch to divisor mode by setting bit 7 of the line control port (`0x3FB`), send both bytes, and then switch back so normal transmission can occur:
+
+```
+0x80 -> 0x3FB    ; divisor mode on
+0x01 -> 0x3F8    ; low byte of the divisor
+0x00 -> 0x3F9    ; high byte of the divisor
+0x03 -> 0x3FB    ; divisor mode off, 8 data bits, no parity, 1 stop bit
+```
+
+The last byte also defines what a single frame looks like. The lowest two bits are the number of data bits, and `11` means 8, so a whole `char` fits and no data gets cut off. The other device has to use the same baud rate and the same frame format, because those settings are never sent over the wire.
+
+Then we turn the interrupts off. With interrupts the UART would let the CPU know when it's ready to take on more traffic, and the CPU could do something else in the meantime. Our kernel doesn't support them yet, so we use polling instead, which means that we keep asking the UART if it's ready. After that we turn on the queues. The UART has two of them, one for the outgoing and one for the incoming bytes, and each can hold 16 bytes. They are useful when bytes arrive faster than the kernel reads them, and we empty both so the communication starts fresh. At the end we turn on two signals which tell the other device that we are here (DTR) and ready to communicate (RTS):
+
+```
+0x00 -> 0x3F9    ; interrupts off
+0x07 -> 0x3FA    ; queues on and emptied
+0x03 -> 0x3FC    ; here and ready
+```

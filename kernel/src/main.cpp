@@ -102,6 +102,7 @@ extern void (*__ctors_end[])();
 // The following will be our kernel's entry point. If renaming kmain() to
 // something else, make sure to change the linker script accordingly.
 extern "C" void kmain() {
+    serial::init();
     serial::write("Booting kernel..");
 
     // Ensure the bootloader actually understands our base revision (see spec).
