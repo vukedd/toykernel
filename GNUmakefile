@@ -20,7 +20,7 @@ ifneq ($(filter-out distclean,$(GOALS)),)
 endif
 
 # Default user QEMU flags. These are appended to the QEMU command calls.
-QEMUFLAGS := -m 2G
+QEMUFLAGS := -m 2G -serial stdio
 
 # Per-architecture user controllable QEMU flags.
 ifeq ($(ARCH),x86_64)
